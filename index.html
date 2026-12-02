@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="مختبر تفاعلي لمحاكاة حلقات التحكم في المستوى والحرارة والضغط والتدفق">
+<title>مختبر علوان للتحكم بالعمليات</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191f;color:#f0f6f6;font:16px system-ui,sans-serif}header,main{max-width:1250px;margin:auto;padding:24px}header{padding-top:34px}small,.muted{color:#a6bac1}h1{font-size:clamp(27px,5vw,48px);margin:8px 0 12px}h2{margin:0 0 16px;font-size:20px}p{line-height:1.65;margin:0}button,input,select{font:inherit}button,select,input[type=number]{border:1px solid #45616d;background:#16272f;color:#f0f6f6;padding:9px 13px;border-radius:8px}button{cursor:pointer}button[aria-pressed=true],button.primary{background:#6ce3c0;color:#102520;border-color:#6ce3c0;font-weight:700}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f7bf69;outline-offset:3px}button:disabled,input:disabled{opacity:.5}nav,.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(265px,1fr);gap:16px}.card{background:#18262e;border:1px solid #334a54;border-radius:15px;padding:18px;min-width:0}.rig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:stretch;text-align:center;margin:16px 0;direction:ltr}.device{background:#111d25;border:1px solid #3a5561;border-radius:9px;padding:10px 4px;direction:rtl}.device b,.device output{display:block}.device output{margin-top:6px;color:#74e8c9;font:700 17px ui-monospace,monospace;direction:ltr}.plant{display:flex;align-items:center;justify-content:center;gap:18px;min-height:145px;background:radial-gradient(ellipse,#253c46,#141f27 75%);border-radius:10px}.vessel{position:relative;width:104px;height:110px;border:4px solid #8aa7b2;border-top:7px solid #b6c9d0;border-radius:10px 10px 20px 20px;overflow:hidden}.water{position:absolute;bottom:0;width:100%;background:linear-gradient(#48bff5,#225993);transition:height .18s,background .2s}.vessel output{position:absolute;inset:0;display:grid;place-items:center;color:white;text-shadow:0 1px 5px black;font-weight:bold;direction:ltr}.chart{margin-top:16px}.chart canvas{width:100%;height:225px;display:block}.legend{display:flex;gap:14px;flex-wrap:wrap;color:#ccdadd;font-size:14px}.legend span:before{content:'●';color:var(--key);margin-left:5px}.controls label{display:block;margin:12px 0}.controls label span{display:flex;justify-content:space-between;gap:8px}.controls input[type=range]{width:100%;accent-color:#6ce3c0;direction:ltr}.controls select{width:100%;margin-top:5px}.gains{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;direction:ltr}.gains input{padding:7px;width:100%}.gains label{margin:0}.tip{margin-top:14px;font-size:14px;color:#b9ccd1}.loopline{font-size:14px;color:#aac4ca;text-align:center}.status{margin:12px 0;color:#f7c577;font-weight:600}.metrics{font-size:14px;margin-top:7px}.muted{font-size:14px}@media(max-width:760px){header,main{padding:16px}.layout{grid-template-columns:1fr}.controls{grid-row:2}}
+body{background:radial-gradient(ellipse at 80% 0%,#203e47,transparent 46%),#0b151c}header{border-bottom:1px solid #38515b}header small{color:#6de6c4;font-weight:700}.card{box-shadow:0 16px 44px #050c1244;background:linear-gradient(145deg,#1d303a,#14232c)}#schematic{display:block;width:100%;height:auto;aspect-ratio:760/320;border:1px solid #45606a;border-radius:12px;background-color:#101e28;background-image:linear-gradient(#2b424955 1px,transparent 1px),linear-gradient(90deg,#2b424955 1px,transparent 1px);background-size:20px 20px}.plant{min-height:auto;background:transparent;justify-content:flex-start;margin-top:12px}.plant .vessel{display:none}.device{border-top:3px solid #63c7b7}details{border-top:1px solid #39505a;padding:10px 0}summary{cursor:pointer;color:#b9eee0}#diagnostics{white-space:pre-line;line-height:1.9}.controls{align-self:start}@media(max-width:500px){#schematic{aspect-ratio:760/380}.rig{gap:4px}.device{font-size:14px}}</style>
+<header>
+<small>مختبر علوان للأجهزة الدقيقة</small>
+<h1>محاكاة حلقة التحكم المغلقة</h1>
+<p>اضبط نقطة الضبط، غيّر الحمل، وشاهد كيف يعيد المتحكم العملية نحو القيمة المطلوبة.</p>
+<nav aria-label="متغير العملية" id="modes">
+<button data-mode="level" aria-pressed="true">المستوى</button><button data-mode="temperature" aria-pressed="false">الحرارة</button><button data-mode="pressure" aria-pressed="false">الضغط</button><button data-mode="flow" aria-pressed="false">التدفق</button>
+</nav>
+</header>
+<main class="layout">
+<section class="card" aria-labelledby="rig-title">
+<h2 id="rig-title">المستوى</h2>
+<canvas id="schematic" aria-label="مخطط حي لمسار العملية وإشارات التحكم"></canvas><div class="plant"><div class="vessel"><div class="water" id="water"></div><output id="process"></output></div><div><b id="equipment"></b><p id="model" class="muted"></p></div></div>
+<div class="rig">
+<div class="device"><b>مرسل القياس</b><output id="signal"></output></div>
+<div class="device"><b>المتحكم PID</b><output id="output"></output></div>
+<div class="device"><b>صمام التحكم</b><output id="valve"></output></div>
+</div>
+<p class="loopline">يرسل الحساس القراءة للمتحكم، ويضبط المتحكم فتح الصمام، ثم تُقاس استجابة العملية من جديد.</p>
+<div class="chart">
+<h2>استجابة العملية بمرور الوقت</h2>
+<div class="legend"><span style="--key:#65e1bf">القراءة PV</span><span style="--key:#f6be60">نقطة الضبط SP</span><span style="--key:#8db7ff">فتح الصمام %</span></div>
+<canvas id="trend" aria-label="رسم الاستجابة، محور اليسار بوحدة العملية ومحور اليمين نسبة فتح الصمام"></canvas>
+<p class="metrics muted" id="metrics"></p>
+</div>
+</section>
+<section class="card controls" aria-labelledby="control-title">
+<h2 id="control-title">لوحة التشغيل</h2>
+<label>وضع التحكم<select id="control"><option value="auto">آلي · PID</option><option value="manual">يدوي · نسبة فتح الصمام</option></select></label>
+<label><span>نقطة الضبط SP <output id="sp-text"></output></span><input id="sp" type="range"></label>
+<label><span>فتح الصمام يدويًا <output id="manual-text"></output></span><input id="manual" type="range" min="0" max="100" step="1" value="50" disabled></label>
+<label><span>الحمل المعاكس <output id="load-text"></output></span><input id="load" type="range" min="0" max="100" step="1" value="50"></label>
+<label>حالة الأجهزة<select id="fault"><option value="ok">تشغيل طبيعي</option><option value="stuck">تثبيت ساق الصمام في موضعها الحالي</option><option value="bias">انحراف المرسل +8% من المدى</option><option value="loss">فقد هواء التشغيل · الصمام يغلق</option></select></label><details open><summary>ضبط المتحكم PID</summary><div class="gains">
+<label>Kp <input id="kp" aria-label="Kp" type="number" min="0" max="10" step=".1"></label>
+<label>Ki <input id="ki" aria-label="Ki" type="number" min="0" max="2" step=".01"></label>
+<label>Kd <input id="kd" aria-label="Kd" type="number" min="0" max="10" step=".1"></label>
+</div>
+</details><details><summary>بيانات الحلقة والتشخيص</summary><p id="diagnostics"></p></details><div class="actions"><button id="pause" class="primary">إيقاف مؤقت</button><button id="disturb">زيادة الحمل +25%</button><button id="reset">إعادة ضبط</button></div>
+<p class="status" id="status"></p>
+<p class="tip">جرّب زيادة الحمل في الوضع اليدوي وراقب القراءة. بدّل إلى الوضع الآلي وشاهد كيف يتغير فتح الصمام.</p>
+<p class="tip">نموذج تدريبي مبسّط. معاملات PID تعمل على قيم مطبّعة إلى % من مدى القياس.</p>
+</section>
+</main>
+<script>
+const profiles={
+ level:{name:'المستوى',unit:'%',min:0,max:100,step:1,tau:23,lag:1.7,gain:1.25,plant:'تانك ماء',model:'صمام على خط التغذية وحمل يمثل السحب',tuning:[2.5,.16,0]},
+ temperature:{name:'الحرارة',unit:'°C',min:20,max:100,step:1,tau:39,lag:3,gain:1.0,plant:'خزان تسخين',model:'صمام وسيط التسخين وحمل يمثل التبريد',tuning:[3,.13,.5]},
+ pressure:{name:'الضغط',unit:'bar',min:0,max:6,step:.1,tau:9,lag:1.3,gain:1.15,plant:'وعاء ضغط',model:'صمام تغذية وحمل يمثل تصريف الوعاء',tuning:[2,.25,0]},
+ flow:{name:'التدفق',unit:'L/min',min:0,max:60,step:1,tau:4,lag:.65,gain:1,plant:'خط تدفق الماء',model:'صمام تحكم وحمل يمثل مقاومة الخط',tuning:[1.6,.32,0]}
+};
+const byId=id=>document.getElementById(id);
+const [sp,manual,load,control,kp,ki,kd]=['sp','manual','load','control','kp','ki','kd'].map(byId);
+const canvas=byId('trend'),ctx=canvas.getContext('2d');
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const timeStep=.2, capacity=301;
+let mode='level', profile, paused=false, pv,previousPv,valve,command,integral,derivative,elapsed,history;
+const engineering=percent=>profile.min+(profile.max-profile.min)*percent/100;
+const percent=value=>100*(value-profile.min)/(profile.max-profile.min);
+const units=value=>value.toFixed(1)+' '+profile.unit;
+const param=(input,fallback)=>input.value===''||!Number.isFinite(input.valueAsNumber)?fallback:clamp(input.valueAsNumber,Number(input.min),Number(input.max));
+function reset(){
+ profile=profiles[mode];
+ byId('fault').value='ok';pv=previousPv=50; valve=command=50; integral=derivative=elapsed=0; history=[]; paused=false;
+ sp.min=profile.min;sp.max=profile.max;sp.step=profile.step;sp.value=engineering(50);
+ manual.value=load.value=50; control.value='auto';manual.disabled=true;
+ [kp.value,ki.value,kd.value]=profile.tuning;
+ byId('rig-title').textContent=profile.name;
+ byId('equipment').textContent=profile.plant;
+ byId('model').textContent=profile.model;
+ byId('pause').textContent='إيقاف مؤقت';
+ document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+ sample();render();
+}
+function sample(){
+ history.push({pv:measurement(),sp:percent(Number(sp.value)),valve});
+ if(history.length>capacity)history.shift();
+}
+function tick(){
+ const [p,i,d]=[kp,ki,kd].map((input,index)=>param(input,profile.tuning[index]));
+ const sensed=measurement();
+ const error=percent(Number(sp.value))-sensed;
+ const pvSlope=(sensed-previousPv)/timeStep;
+ derivative+=.25*(pvSlope-derivative);
+ previousPv=sensed;
+ if(control.value==='auto'){
+   const nextIntegral=clamp(integral+i*error*timeStep,-100,100);
+   const candidate=50+p*error+nextIntegral-d*derivative;
+   if((candidate>=0&&candidate<=100)||(candidate>100&&error<0)||(candidate<0&&error>0))integral=nextIntegral;
+   command=clamp(50+p*error+integral-d*derivative,0,100);
+ } else {
+   command=Number(manual.value);
+   integral=command-50-p*error+d*derivative;
+ }
+ const target=byId('fault').value==='loss'?0:command;
+ if(byId('fault').value!=='stuck')valve+=(target-valve)*(1-Math.exp(-timeStep/profile.lag));
+ const equilibrium=50+profile.gain*(valve-50)-.7*(Number(load.value)-50);
+ pv=clamp(pv+(equilibrium-pv)*(1-Math.exp(-timeStep/profile.tau)),0,100);
+ elapsed+=timeStep;
+ sample();
+}
+function render(){
+ byId('sp-text').textContent=units(Number(sp.value));byId('manual-text').textContent=manual.value+'%';
+ byId('load-text').textContent=load.value+'%';byId('process').textContent=units(engineering(pv));
+ byId('signal').textContent=(4+16*measurement()/100).toFixed(2)+' mA';
+ byId('output').textContent=(4+16*command/100).toFixed(2)+' mA';
+ byId('valve').textContent=valve.toFixed(1)+'%';
+ const water=byId('water');
+ water.style.height=(mode==='level'?pv:100)+'%';
+ water.style.background=mode==='temperature'?'hsl('+Math.round(210-195*pv/100)+' 68% 45%)':'linear-gradient(#48bff5,#225993)';
+ water.style.opacity=mode==='pressure'||mode==='flow'?String(.2+pv*.008):'1';
+ byId('status').textContent=paused?'المحاكاة متوقفة مؤقتًا':command>=99.9?'خرج المتحكم عند الحد الأعلى':command<=.1?'خرج المتحكم عند الحد الأدنى':'المحاكاة تعمل';
+ byId('metrics').textContent='الخطأ (SP − PV) '+units(Number(sp.value)-engineering(measurement()))+' · الزمن '+elapsed.toFixed(1)+' ثانية';
+ renderDiagram();
+ draw();
+}
+function measurement(){
+ return clamp(pv+(byId('fault').value==='bias'?8:0),0,100);
+}
+function renderDiagram(){
+ const canvas=byId('schematic'), w=canvas.clientWidth, h=canvas.clientHeight;
+ if(!w||!h)return;
+ const ratio=window.devicePixelRatio||1;
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ }
+ const c=canvas.getContext('2d');c.setTransform(canvas.width/760,0,0,canvas.height/320,0,0);c.clearRect(0,0,760,320);
+ const mint='#73ecd2',blue='#64c5ff',amber='#ffca77';
+ const tag={level:'L',pressure:'P',temperature:'T',flow:'F'}[mode];
+ function line(points,color,width,dash=[]){
+  c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);
+  points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([]);
+ }
+ function label(value,x,y,color,size=16){
+  c.font='bold '+size+'px system-ui';c.direction='ltr';c.textAlign='center';c.fillStyle=color;c.fillText(value,x,y);
+ }
+ function box(x,y,w,h,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,8);c.fill();}
+ line([[24,210],[316,210]],'#536c79',16);line([[444,245],[702,245]],'#536c79',16);
+ for(const [start,end,y] of [[24,316,210],[444,702,245]]){
+  c.lineDashOffset=-elapsed*(6+valve/5);line([[start,y],[end,y]],blue,3,[9,15]);c.lineDashOffset=0;
+ }
+ line([[570,139],[570,58],[453,58]],mint,2,[6,5]);
+ line([[303,58],[162,58],[162,153]],amber,2,[6,5]);
+ box(303,26,150,68,'#243e49');label(tag+'IC-101',378,53,mint,20);label(command.toFixed(1)+' % OUT',378,78,'#ffffff');
+ line([[162,162],[162,204]],'#bdcbd0',6);
+ box(131,140,62,22,'#b98c45');label('CV-101',162,128,amber);
+ line([[138,197],[185,223],[185,197],[138,223],[138,197]],amber,3);
+ label(valve.toFixed(1)+' %',162,257,amber,20);
+ const metal=c.createLinearGradient(311,0,453,0);metal.addColorStop(0,'#526976');metal.addColorStop(.45,'#ccd8da');metal.addColorStop(1,'#405866');
+ box(311,123,142,160,metal);box(321,135,122,134,'#172c39');
+ const height=mode==='level'?pv*1.24:115;
+ c.fillStyle=mode==='temperature'?'hsl('+Math.round(205-pv*1.9)+' 70% 44%)':'#247aa2';c.fillRect(326,264-height,112,height);
+ for(let i=0;i<6;i++)line([[330,143+i*22],[342,143+i*22]],'#d1e8eb',2);
+ label(units(engineering(pv)),389,218,'white',19);
+ line([[453,188],[570,188],[570,160]],'#829ca7',4);
+ c.beginPath();c.arc(570,137,26,0,Math.PI*2);c.fillStyle='#326580';c.fill();label(tag+'T',570,143,'white',18);label(tag+'T-101',642,143,mint);
+ label((4+.16*measurement()).toFixed(2)+' mA',580,95,mint);
+ label((4+.16*command).toFixed(2)+' mA',220,47,amber);
+ byId('diagnostics').textContent='مدى المرسل '+units(profile.min)+' – '+units(profile.max)+'\nقراءة المرسل '+units(engineering(measurement()))+' · القيمة الفعلية '+units(engineering(pv))+'\nخطأ مشوار الصمام (الأمر − الموضع) '+(command-valve).toFixed(1)+'%';
+ if(byId('fault').value!=='ok')byId('status').textContent=(paused?'متوقفة مؤقتًا · ':'')+byId('fault').selectedOptions[0].textContent;
+}
+function draw(){
+ const width=canvas.clientWidth,height=canvas.clientHeight,scale=window.devicePixelRatio||1;
+ const pixelWidth=Math.round(width*scale),pixelHeight=Math.round(height*scale);
+ if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
+ ctx.setTransform(scale,0,0,scale,0,0); ctx.clearRect(0,0,width,height);
+ const left=43,right=width-43,top=14,bottom=height-27;
+ const x=index=>left+index/(capacity-1)*(right-left), y=value=>bottom-value/100*(bottom-top);
+ ctx.font='12px system-ui';ctx.direction='ltr';ctx.fillStyle='#abc3cb';ctx.strokeStyle='#344b56';
+ for(let value=0;value<=100;value+=25){
+   ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(right,y(value));ctx.stroke();
+   ctx.textAlign='right';ctx.fillText(Number(engineering(value).toFixed(1)),left-6,y(value)+4);
+   ctx.textAlign='left';ctx.fillText(value+'%',right+6,y(value)+4);
+ }
+ ctx.textAlign='center';
+ const start=Math.max(0,elapsed-(capacity-1)*timeStep);
+ for(let seconds=0;seconds<=60;seconds+=15)ctx.fillText(Math.round(start+seconds)+' s',x(seconds/timeStep),height-5);
+ for(const [key,color] of [['sp','#f6be60'],['valve','#8db7ff'],['pv','#65e1bf']]){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(key==='sp'?[5,4]:[]);
+   history.forEach((point,index)=>index===0?ctx.moveTo(x(index),y(point[key])):ctx.lineTo(x(index),y(point[key])));
+   ctx.stroke();
+ }
+ ctx.setLineDash([]);ctx.lineWidth=1;
+}
+const savedLoops=new Map();
+const fields=[sp,manual,load,control,kp,ki,kd,byId('fault')];
+const storageKey=()=> 'alwan.loop.v1.'+mode;
+function saveLoop(){
+ const state={values:fields.map(field=>field.value),paused,pv,previousPv,valve,command,integral,derivative,elapsed,history:history.slice()};
+ savedLoops.set(mode,state);
+ try{localStorage.setItem(storageKey(),JSON.stringify(state));}catch{}
+}
+function openLoop(){
+ const state=savedLoops.get(mode) || readLoop();
+ reset();
+ if(!state)return;
+ fields.forEach((field,index)=>field.value=state.values[index]);
+ ({paused,pv,previousPv,valve,command,integral,derivative,elapsed,history}=state);
+ manual.disabled=control.value==='auto';
+ byId('pause').textContent=paused?'استئناف':'إيقاف مؤقت';
+ render();
+}
+function readLoop(){
+ try{
+  const state=JSON.parse(localStorage.getItem(storageKey()));
+  if(state && state.values?.length===fields.length && Array.isArray(state.history) &&
+     ['pv','previousPv','valve','command','integral','derivative','elapsed'].every(key=>Number.isFinite(state[key])))return state;
+ }catch{}
+}
+byId('modes').addEventListener('click',event=>{const next=event.target.closest('[data-mode]');if(next&&next.dataset.mode!==mode){saveLoop();mode=next.dataset.mode;openLoop();}});
+control.addEventListener('change',()=>{manual.disabled=control.value==='auto'; if(!manual.disabled)manual.value=Math.round(command); render();});
+byId('pause').onclick=()=>{paused=!paused;byId('pause').textContent=paused?'استئناف':'إيقاف مؤقت';render();};
+byId('reset').onclick=()=>{reset();saveLoop();};
+byId('disturb').onclick=()=>{load.value=Math.min(100,Number(load.value)+25);render();};
+[sp,manual,load].forEach(input=>input.addEventListener('input',render));
+byId('fault').addEventListener('change',render);
+window.addEventListener('resize',render);
+document.querySelector('.controls').addEventListener('input',saveLoop);
+document.querySelector('.controls').addEventListener('change',saveLoop);
+document.querySelector('.controls').addEventListener('click',event=>{if(event.target.closest('button'))saveLoop();});
+window.addEventListener('pagehide',saveLoop);
+openLoop();
+setInterval(()=>{if(!paused){tick();render();}},timeStep*1000);
+</script>
+</html>
